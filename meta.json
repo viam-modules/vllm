@@ -1,0 +1,20 @@
+{
+  "$schema": "https://dl.viam.dev/module.schema.json",
+  "module_id": "viam:vllm",
+  "visibility": "public",
+  "url": "https://github.com/viam-modules/vllm",
+  "description": "Serve open-weight LLMs on your own GPUs with vLLM, behind Viam's chat model API (rdk:service:chat_model): streaming chat with tools, LoRA adapters, models from Hugging Face, a URL, a path, or a registry package.",
+  "models": [
+    {
+      "api": "rdk:service:chat_model",
+      "model": "viam:vllm:vllm",
+      "short_description": "Chat model service backed by a local vLLM server; installs vLLM itself and serves base models plus LoRA adapters."
+    }
+  ],
+  "entrypoint": "bin/vllm-module",
+  "build": {
+    "build": "make module.tar.gz",
+    "path": "module.tar.gz",
+    "arch": ["linux/amd64", "linux/arm64"]
+  }
+}
