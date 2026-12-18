@@ -425,8 +425,9 @@ func (s *service) runOnce(ctx context.Context) error {
 	command := s.command
 	s.phase = "starting"
 	s.mu.Unlock()
+	s.stopStrayServers(30 * time.Second)
 	cmd := exec.Command(command, args...)
-	cmd.Env = os.Environ()
+	cmd.Env = append(os.Environ(), ownerEnv+"="+s.Name().ShortName())
 	if _, ok := s.cfg.Env["HF_HOME"]; !ok {
 		if err := os.MkdirAll(s.cfg.ModelsDir, 0o755); err != nil {
 			return err
