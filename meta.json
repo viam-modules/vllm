@@ -8,7 +8,7 @@
     {
       "api": "rdk:service:chat_model",
       "model": "viam:vllm:vllm",
-      "short_description": "Chat model service backed by a local vLLM server; installs vLLM itself and serves base models plus LoRA adapters."
+      "short_description": "Chat model service on a local vLLM server that it installs; serves base models and LoRA adapters."
     }
   ],
   "entrypoint": "bin/vllm-module",
