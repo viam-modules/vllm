@@ -11,10 +11,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -360,63 +358,6 @@ func TestNotReady(t *testing.T) {
 	st, _ := s.Status(context.Background())
 	if st["ready"] != false {
 		t.Fatalf("%+v", st)
-	}
-}
-
-func TestChatSessions(t *testing.T) {
-	var got []map[string]any
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/v1/models":
-			fmt.Fprint(w, `{"data":[{"id":"base"}]}`)
-		case "/v1/chat/completions":
-			var body map[string]any
-			_ = json.NewDecoder(r.Body).Decode(&body)
-			got = append(got, body)
-			n := len(body["messages"].([]any))
-			fmt.Fprintf(w, `{"choices":[{"message":{"content":"reply %d","reasoning":"hmm"},"finish_reason":"stop"}],"usage":{"total_tokens":3}}`, n)
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
-	port, _ := strconv.Atoi(u.Port())
-	c := newServiceWith(chatmodel.Named("vllm"), (&Config{Port: port, ModelsDir: t.TempDir()}).withDefaults(), logging.NewTestLogger(t))
-	c.served = "base"
-
-	out, err := c.DoCommand(context.Background(), map[string]any{"command": "chat", "text": "hi"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out["text"] != "reply 1" || out["model"] != "base" || out["reasoning"] != "hmm" {
-		t.Fatalf("first reply: %v", out)
-	}
-	out, err = c.DoCommand(context.Background(), map[string]any{"command": "chat", "text": "again", "system": "be brief", "max_tokens": 5.0})
-	if err != nil {
-		t.Fatal(err)
-	}
-	// system + user + assistant + user
-	if out["text"] != "reply 4" || got[1]["max_tokens"] != 5.0 {
-		t.Fatalf("second reply: %v, body %v", out, got[1])
-	}
-	if _, err := c.DoCommand(context.Background(), map[string]any{"command": "reset"}); err != nil {
-		t.Fatal(err)
-	}
-	out, _ = c.DoCommand(context.Background(), map[string]any{"command": "chat", "text": "fresh"})
-	if out["text"] != "reply 1" {
-		t.Fatalf("after reset: %v", out)
-	}
-	out, err = c.DoCommand(context.Background(), map[string]any{"command": "chat", "model": "me",
-		"messages": []any{map[string]any{"role": "user", "content": "a"}, map[string]any{"role": "assistant", "content": "b"}, map[string]any{"role": "user", "content": "c"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out["text"] != "reply 3" || got[len(got)-1]["model"] != "me" || out["session_id"] != nil {
-		t.Fatalf("stateless: %v", out)
-	}
-	if len(c.sessions[defaultSession]) != 2 {
-		t.Fatalf("stateless chat changed the session: %v", c.sessions)
 	}
 }
 

@@ -77,13 +77,9 @@ several GB, so the first start takes a while; status shows the phase. The NVIDIA
 thing it won't install, since that needs a reboot: status reports `gpu_error` if `nvidia-smi` is
 missing (`sudo ubuntu-drivers install --gpgpu`, then reboot).
 
-**Simple chat bot, no Mongo.** DoCommand `{"command": "chat", "text": "hello"}` answers from the
-served model and remembers the conversation in memory (`session_id`, default `default`;
-`{"command": "reset"}` clears it). Optional `system`, `model` (default: `default_model`, else the base model),
-`max_tokens`, `temperature`. Pass `messages` (`[{"role": "user", "content": "..."}]`) instead of
-`text` to send a whole conversation statelessly. For tools, saved sessions, and a web UI, use [viam-modules/chat-agent](https://github.com/viam-modules/chat-agent).
-Minimal config for a GPU box: `{"base_model": "Qwen/Qwen3.8-27B", "tensor_parallel_size": 2}`. Viam SDKs
-can call the ChatModel API instead for streaming and tools.
+**Trying it out.** The service's test card in the Viam app chats with the model, and any Viam SDK can call
+the ChatModel API. For tools, saved sessions, and a web UI, use [viam-modules/chat-agent](https://github.com/viam-modules/chat-agent).
+Minimal config for a GPU box: `{"base_model": "Qwen/Qwen3.8-27B", "tensor_parallel_size": 2}`.
 
 ## Development
 

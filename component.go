@@ -3,7 +3,7 @@
 // `vllm serve` with a base model and LoRA adapters (e.g. your fine-tunes) on
 // localhost, restarts it if it exits, and implements the ChatModel API by
 // passing requests to vLLM's OpenAI-compatible endpoints. It installs vLLM
-// itself if needed, and DoCommand "chat" is a simple chat bot.
+// itself if needed.
 //
 // Models and adapters can be a local path, an http(s) URL to download, a
 // Viam registry package (${packages.ml_model.<name>}), or a Hugging Face id.
@@ -251,8 +251,6 @@ type service struct {
 	served    string
 	loras     map[string]string // name -> resolved path, incl. runtime-loaded
 	runtime   map[string]bool   // adapters loaded at runtime (they win over lora_modules)
-	sessions  map[string][]chatMessage
-	turnMu    map[string]*sync.Mutex // one DoCommand chat turn at a time per session
 	cmd       *exec.Cmd
 	cmdArgs   []string
 	started   time.Time
@@ -288,17 +286,15 @@ func newServiceWith(name resource.Name, cfg Config, logger logging.Logger) *serv
 		host = "127.0.0.1"
 	}
 	return &service{
-		Named:    name.AsNamed(),
-		logger:   logger,
-		cfg:      cfg,
-		fetch:    newFetcher(filepath.Join(cfg.ModelsDir, "url"), cfg.HFToken),
-		api:      newClient("http://" + net.JoinHostPort(host, strconv.Itoa(cfg.Port))),
-		phase:    "starting",
-		loras:    map[string]string{},
-		runtime:  map[string]bool{},
-		sessions: map[string][]chatMessage{},
-		turnMu:   map[string]*sync.Mutex{},
-		done:     make(chan struct{}),
+		Named:   name.AsNamed(),
+		logger:  logger,
+		cfg:     cfg,
+		fetch:   newFetcher(filepath.Join(cfg.ModelsDir, "url"), cfg.HFToken),
+		api:     newClient("http://" + net.JoinHostPort(host, strconv.Itoa(cfg.Port))),
+		phase:   "starting",
+		loras:   map[string]string{},
+		runtime: map[string]bool{},
+		done:    make(chan struct{}),
 	}
 }
 
@@ -654,8 +650,6 @@ func (s *service) Status(ctx context.Context) (map[string]any, error) {
 }
 
 // DoCommand: {"command": "status"} (default), {"command": "logs"},
-// {"command": "chat", "text": "..."} (see chat),
-// {"command": "reset", "session_id": "..."},
 // {"command": "load_adapter", "name": "me", "path": "..."} (LoadAdapter; the
 // finetuner calls this), or {"command": "unload_adapter", "name": "me"}.
 func (s *service) DoCommand(ctx context.Context, cmd map[string]any) (map[string]any, error) {
@@ -666,17 +660,6 @@ func (s *service) DoCommand(ctx context.Context, cmd map[string]any) (map[string
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		return map[string]any{"lines": append([]string(nil), s.lastLines...)}, nil
-	case "chat":
-		return s.chat(ctx, cmd)
-	case "reset":
-		id, _ := cmd["session_id"].(string)
-		if id == "" {
-			id = defaultSession
-		}
-		s.mu.Lock()
-		delete(s.sessions, id)
-		s.mu.Unlock()
-		return map[string]any{"reset": id}, nil
 	case "load_adapter":
 		name, _ := cmd["name"].(string)
 		path, _ := cmd["path"].(string)
@@ -692,7 +675,7 @@ func (s *service) DoCommand(ctx context.Context, cmd map[string]any) (map[string
 		}
 		return map[string]any{"unloaded": name}, nil
 	default:
-		return nil, errors.New(`unknown command (known: "status", "logs", "chat", "reset", "load_adapter", "unload_adapter")`)
+		return nil, errors.New(`unknown command (known: "status", "logs", "load_adapter", "unload_adapter")`)
 	}
 }
 
