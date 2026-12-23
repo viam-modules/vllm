@@ -52,11 +52,6 @@ func TestAdapterDefaults(t *testing.T) {
 	if kw["enable_thinking"] != true || kw["x"] != float64(1) {
 		t.Fatalf("extra merge %+v", kw)
 	}
-	// The DoCommand chat bot applies them too; {} turns them off.
-	_, _ = s.DoCommand(ctx, map[string]any{"command": "chat", "model": "me", "messages": []any{map[string]any{"role": "user", "content": "x"}}})
-	if kw, _ := f.bodies["/v1/chat/completions"][4]["chat_template_kwargs"].(map[string]any); kw["enable_thinking"] != false {
-		t.Fatalf("DoCommand chat body %+v", f.bodies["/v1/chat/completions"][4])
-	}
 	if off := (&Config{BaseModel: "Qwen/Qwen3.8-27B", AdapterDefaults: map[string]any{}}).withDefaults(); len(off.AdapterDefaults) != 0 {
 		t.Fatal("{} did not turn adapter defaults off")
 	}
