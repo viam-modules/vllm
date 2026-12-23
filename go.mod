@@ -2,7 +2,7 @@ module github.com/viam-modules/vllm
 
 go 1.26.10
 
-require go.viam.com/rdk v1.20.1
+require go.viam.com/rdk v1.21.0
 
 require github.com/boxes-ltd/imaging v1.7.5 // indirect
 
@@ -200,7 +200,7 @@ require (
 	go.uber.org/goleak v1.3.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
-	go.viam.com/api v0.1.622 // indirect
+	go.viam.com/api v0.1.623 // indirect
 	go.viam.com/test v1.2.4 // indirect
 	go.viam.com/utils v0.18.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
